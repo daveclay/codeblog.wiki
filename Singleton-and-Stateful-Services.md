@@ -11,25 +11,44 @@ A *Singleton* that does some logic (heavy stuff, I know).
 ### Stateful Service
 A class that does some logic, but the instance maintains references to various *stateful* objects it works on.
 
-# Example Use Case
-> When a prescription is filled for a patient, send an email to the patient if the prescription is new (as opposed to a refill).
+# Example Implementations
 
 ### Stateful Service
-Here's the approach using a Stateful Service:
+Here's an implementation of a *Stateful Service*:
 ```ruby
 class NewPrescriptionNotifier
-  attr_reader :prescription
+  attr_reader :prescription,
+              :current_user,
+              :notification_service
 
-  def initialize(prescription)
+  def initialize(current_user, prescription, notification_service)
+    @current_user = current_user
     @prescription = prescription
+    @notification_service = notification_service
   end
 
   def notify!
     patient = prescription.patient
-    user = User.find_by_id(patient.user_id)
-    email_address = user.email
-    Emailer.new(email_address).send("your new Rx: #{prescription.name}")
+    if (current_user.can_view_patient?(patient)
+      notification_channel = notification_service.notification_channel_for(current_user)
+      notification_channel.send_notification("your new Rx: #{prescription.name}")
+    end
   end
 end
 ```
+### Singleton Service
+Here's the approach using a *Singleton Service*:
+```ruby
+class NewPrescriptionNotifier
+  def notify!(current_user, prescription, notification_service)
+    patient = prescription.patient
+    if (current_user.can_view_patient?(patient)
+      notification_channel = notification_service.notification_channel_for(current_user)
+      notification_channel.send_notification("your new Rx: #{prescription.name}")
+    end
+  end
+end
+
+```
+
 
